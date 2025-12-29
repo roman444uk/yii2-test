@@ -1,4 +1,5 @@
 <?php
+
 use app\models\Call;
 use app\models\Customer;
 use app\models\History;
@@ -13,7 +14,7 @@ switch ($model->event) {
     case History::EVENT_CREATED_TASK:
     case History::EVENT_COMPLETED_TASK:
     case History::EVENT_UPDATED_TASK:
-        $task = $model->task;
+        $task = $model->object_payload;
 
         echo $this->render('_item_common', [
             'user' => $model->user,
@@ -28,20 +29,20 @@ switch ($model->event) {
         echo $this->render('_item_common', [
             'user' => $model->user,
             'body' => HistoryListHelper::getBodyByModel($model),
-            'footer' => $model->sms->direction == Sms::DIRECTION_INCOMING ?
+            'footer' => $model->object_payload['direction'] == Sms::DIRECTION_INCOMING ?
                 Yii::t('app', 'Incoming message from {number}', [
-                    'number' => $model->sms->phone_from ?? ''
+                    'number' => $model->object_payload['phone_from'] ?? ''
                 ]) : Yii::t('app', 'Sent message to {number}', [
-                    'number' => $model->sms->phone_to ?? ''
+                    'number' => $model->object_payload['phone_to'] ?? ''
                 ]),
-            'iconIncome' => $model->sms->direction == Sms::DIRECTION_INCOMING,
+            'iconIncome' => $model->object_payload['direction'] == Sms::DIRECTION_INCOMING,
             'footerDatetime' => $model->ins_ts,
             'iconClass' => 'icon-sms bg-dark-blue'
         ]);
         break;
     case History::EVENT_OUTGOING_FAX:
     case History::EVENT_INCOMING_FAX:
-        $fax = $model->fax;
+        $fax = $model->object_payload;
 
         echo $this->render('_item_common', [
             'user' => $model->user,
@@ -80,8 +81,8 @@ switch ($model->event) {
     case History::EVENT_INCOMING_CALL:
     case History::EVENT_OUTGOING_CALL:
         /** @var Call $call */
-        $call = $model->call;
-        $answered = $call && $call->status == Call::STATUS_ANSWERED;
+        $call = $model->object_payload;
+        $answered = $call && $call['status'] == Call::STATUS_ANSWERED;
 
         echo $this->render('_item_common', [
             'user' => $model->user,
@@ -90,7 +91,7 @@ switch ($model->event) {
             'footerDatetime' => $model->ins_ts,
             'footer' => isset($call->applicant) ? "Called <span>{$call->applicant->name}</span>" : null,
             'iconClass' => $answered ? 'md-phone bg-green' : 'md-phone-missed bg-red',
-            'iconIncome' => $answered && $call->direction == Call::DIRECTION_INCOMING
+            'iconIncome' => $answered && $call['direction'] == Call::DIRECTION_INCOMING
         ]);
         break;
     default:

@@ -2,13 +2,14 @@
 
 namespace app\controllers;
 
-use app\models\search\HistorySearch;
+use app\services\export\entities\HistoryExportService;
 use Yii;
+use yii\base\Model;
 use yii\web\Controller;
+use yii\web\Response;
 
 class SiteController extends Controller
 {
-
     /**
      * {@inheritdoc}
      */
@@ -31,19 +32,23 @@ class SiteController extends Controller
         return $this->render('index');
     }
 
-
     /**
      * @param string $exportType
-     * @return string
+     * @return \yii\web\Response
+     * @throws \yii\web\NotFoundHttpException
      */
-    public function actionExport($exportType)
+    public function actionExport(string $exportType)
     {
-        $model = new HistorySearch();
+        $historyExportService = new HistoryExportService($exportType);
 
-        return $this->render('export', [
-            'dataProvider' => $model->search(Yii::$app->request->queryParams),
-            'exportType' => $exportType,
-            'model' => $model
-        ]);
+        Yii::$app->response->format = Response::FORMAT_RAW;
+        Yii::$app->response->headers->set(
+            'Content-Disposition',
+            'attachment; filename="' . $historyExportService->generateFileName() . '"'
+        );
+
+        Yii::$app->response->stream = $historyExportService->process(Yii::$app->request->queryParams);
+
+        return Yii::$app->response;
     }
 }

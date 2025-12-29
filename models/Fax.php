@@ -2,8 +2,8 @@
 
 namespace app\models;
 
+use app\models\traits\ObjectRelationsTrait;
 use Yii;
-use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
 
 /**
@@ -23,6 +23,8 @@ use yii\db\ActiveRecord;
  */
 class Fax extends ActiveRecord
 {
+    use ObjectRelationsTrait;
+
     const DIRECTION_INCOMING = 0;
     const DIRECTION_OUTGOING = 1;
 
@@ -32,7 +34,7 @@ class Fax extends ActiveRecord
     /**
      * @inheritdoc
      */
-    public static function tableName()
+    public static function tableName(): string
     {
         return 'fax';
     }
@@ -40,7 +42,7 @@ class Fax extends ActiveRecord
     /**
      * @inheritdoc
      */
-    public function rules()
+    public function rules(): array
     {
         return [
             [['type'], 'required'],
@@ -54,7 +56,7 @@ class Fax extends ActiveRecord
     /**
      * @inheritdoc
      */
-    public function attributeLabels()
+    public function attributeLabels(): array
     {
         return [
             'id' => Yii::t('app', 'ID'),
@@ -66,17 +68,9 @@ class Fax extends ActiveRecord
     }
 
     /**
-     * @return ActiveQuery
-     */
-    public function getUser()
-    {
-        return $this->hasOne(User::class, ['id' => 'user_id']);
-    }
-
-    /**
      * @return array
      */
-    public static function getTypeTexts()
+    public static function getTypeTexts(): array
     {
         return [
             self::TYPE_POA_ATC => Yii::t('app', 'POA/ATC'),
@@ -87,9 +81,17 @@ class Fax extends ActiveRecord
     /**
      * @return mixed|string
      */
-    public function getTypeText()
+    public function getTypeText(): string
     {
-        return self::getTypeTexts()[$this->type] ?? $this->type;
+        return self::typeText($this->type);
     }
 
+    /**
+     * @param string $type
+     * @return string
+     */
+    public function typeText(string $type): string
+    {
+        return self::getTypeTexts()[$type] ?? $type;
+    }
 }

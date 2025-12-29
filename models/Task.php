@@ -2,8 +2,8 @@
 
 namespace app\models;
 
+use app\models\traits\ObjectRelationsTrait;
 use Yii;
-use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
 
 /**
@@ -35,6 +35,8 @@ use yii\db\ActiveRecord;
  */
 class Task extends ActiveRecord
 {
+    use ObjectRelationsTrait;
+
     const STATUS_NEW = 0;
     const STATUS_DONE = 1;
     const STATUS_CANCEL = 3;
@@ -46,7 +48,7 @@ class Task extends ActiveRecord
     /**
      * @inheritdoc
      */
-    public static function tableName()
+    public static function tableName(): string
     {
         return '{{%task}}';
     }
@@ -54,13 +56,13 @@ class Task extends ActiveRecord
     /**
      * @inheritdoc
      */
-    public function rules()
+    public function rules(): array
     {
         return [
             [['user_id', 'title'], 'required'],
             [['user_id', 'customer_id', 'status', 'priority'], 'integer'],
             [['text'], 'string'],
-            [['title', 'object'], 'string', 'max' => 255],
+            [['title'], 'string', 'max' => 255],
             [['customer_id'], 'exist', 'skipOnError' => true, 'targetClass' => Customer::class, 'targetAttribute' => ['customer_id' => 'id']],
             [['user_id'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['user_id' => 'id']],
         ];
@@ -69,7 +71,7 @@ class Task extends ActiveRecord
     /**
      * @inheritdoc
      */
-    public function attributeLabels()
+    public function attributeLabels(): array
     {
         return [
             'id' => Yii::t('app', 'ID'),
@@ -86,25 +88,9 @@ class Task extends ActiveRecord
     }
 
     /**
-     * @return ActiveQuery
-     */
-    public function getCustomer()
-    {
-        return $this->hasOne(Customer::class, ['id' => 'customer_id']);
-    }
-
-    /**
-     * @return ActiveQuery
-     */
-    public function getUser()
-    {
-        return $this->hasOne(User::class, ['id' => 'user_id']);
-    }
-
-    /**
      * @return array
      */
-    public static function getStatusTexts()
+    public static function getStatusTexts(): array
     {
         return [
             self::STATUS_NEW => Yii::t('app', 'New'),
@@ -114,18 +100,18 @@ class Task extends ActiveRecord
     }
 
     /**
-     * @param $value
-     * @return int|mixed
+     * @param string $value
+     * @return string
      */
-    public function getStatusTextByValue($value)
+    public function getStatusTextByValue(string $value): string
     {
         return self::getStatusTexts()[$value] ?? $value;
     }
 
     /**
-     * @return mixed|string
+     * @return string
      */
-    public function getStatusText()
+    public function getStatusText(): string
     {
         return self::getStatusTextByValue($this->status);
     }
@@ -133,7 +119,7 @@ class Task extends ActiveRecord
     /**
      * @return array
      */
-    public static function getStateTexts()
+    public static function getStateTexts(): array
     {
         return [
             self::STATE_INBOX => Yii::t('app', 'Inbox'),
@@ -143,27 +129,54 @@ class Task extends ActiveRecord
     }
 
     /**
+     * @return string
+     */
+    public function getStateText(): string
+    {
+        return self::stateText($this->state);
+    }
+
+
+    /**
+     * @return bool
+     */
+    public function getIsOverdue(): bool
+    {
+        return self::isOverdue($this->status, $this->due_date);
+    }
+
+    /**
+     * @return bool
+     */
+    public function getIsDone(): bool
+    {
+        return self::isDone($this->status);
+    }
+
+    /**
      * @return mixed
      */
-    public function getStateText()
+    public static function stateText(string $state): string
     {
-        return self::getStateTexts()[$this->state] ?? $this->state;
-    }
-
-
-    /**
-     * @return bool
-     */
-    public function getIsOverdue()
-    {
-        return $this->status !== self::STATUS_DONE && strtotime($this->due_date) < time();
+        return self::getStateTexts()[$state] ?? $state;
     }
 
     /**
+     * @param int $status
+     * @param string $dueDate
      * @return bool
      */
-    public function getIsDone()
+    public static function isOverdue(int $status, string $dueDate): bool
     {
-        return $this->status == self::STATUS_DONE;
+        return $status !== self::STATUS_DONE && strtotime($dueDate) < time();
+    }
+
+    /**
+     * @param int $status
+     * @return bool
+     */
+    public static function isDone(int $status): bool
+    {
+        return $status == self::STATUS_DONE;
     }
 }

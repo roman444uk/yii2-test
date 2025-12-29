@@ -3,8 +3,8 @@
 namespace app\models;
 
 use app\models\traits\ObjectNameTrait;
+use app\models\traits\ObjectRelationsTrait;
 use Yii;
-use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
 
 /**
@@ -16,8 +16,9 @@ use yii\db\ActiveRecord;
  * @property string $event
  * @property string $object
  * @property integer $object_id
+ * @property integer $object_payload
  * @property string $message
- * @property string $detail
+ * @property string|array $detail
  * @property integer $user_id
  *
  * @property string $eventText
@@ -26,12 +27,14 @@ use yii\db\ActiveRecord;
  * @property User $user
  *
  * @property Task $task
+ * @property Fax $fax
  * @property Sms $sms
  * @property Call $call
  */
 class History extends ActiveRecord
 {
-    use ObjectNameTrait;
+    use ObjectNameTrait,
+        ObjectRelationsTrait;
 
     const EVENT_CREATED_TASK = 'created_task';
     const EVENT_UPDATED_TASK = 'updated_task';
@@ -52,7 +55,7 @@ class History extends ActiveRecord
     /**
      * @inheritdoc
      */
-    public static function tableName()
+    public static function tableName(): string
     {
         return '{{%history}}';
     }
@@ -60,13 +63,13 @@ class History extends ActiveRecord
     /**
      * @inheritdoc
      */
-    public function rules()
+    public function rules(): array
     {
         return [
             [['ins_ts'], 'safe'],
             [['customer_id', 'object_id', 'user_id'], 'integer'],
             [['event'], 'required'],
-            [['message', 'detail'], 'string'],
+            [['message', 'detail', 'object_payload'], 'string'],
             [['event', 'object'], 'string', 'max' => 255],
             [['customer_id'], 'exist', 'skipOnError' => true, 'targetClass' => Customer::class, 'targetAttribute' => ['customer_id' => 'id']],
             [['user_id'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['user_id' => 'id']],
@@ -76,7 +79,7 @@ class History extends ActiveRecord
     /**
      * @inheritdoc
      */
-    public function attributeLabels()
+    public function attributeLabels(): array
     {
         return [
             'id' => Yii::t('app', 'ID'),
@@ -91,26 +94,18 @@ class History extends ActiveRecord
         ];
     }
 
-    /**
-     * @return ActiveQuery
-     */
-    public function getCustomer()
+    public function afterFind(): void
     {
-        return $this->hasOne(Customer::class, ['id' => 'customer_id']);
-    }
+        parent::afterFind();
 
-    /**
-     * @return ActiveQuery
-     */
-    public function getUser()
-    {
-        return $this->hasOne(User::class, ['id' => 'user_id']);
+        $this->object_payload = json_decode($this->object_payload, true);
+        $this->detail = json_decode($this->detail);
     }
 
     /**
      * @return array
      */
-    public static function getEventTexts()
+    public static function getEventTexts(): array
     {
         return [
             self::EVENT_CREATED_TASK => Yii::t('app', 'Task created'),
@@ -132,60 +127,56 @@ class History extends ActiveRecord
     }
 
     /**
-     * @param $event
+     * @param string $event
      * @return mixed
      */
-    public static function getEventTextByEvent($event)
+    public static function getEventTextByEvent(string $event): string
     {
         return static::getEventTexts()[$event] ?? $event;
     }
 
     /**
-     * @return mixed|string
+     * @return string
      */
-    public function getEventText()
+    public function getEventText(): string
     {
         return static::getEventTextByEvent($this->event);
     }
 
 
     /**
-     * @param $attribute
+     * @param string $attribute
      * @return null
      */
-    public function getDetailChangedAttribute($attribute)
+    public function getDetailChangedAttribute(string $attribute): ?\stdClass
     {
-        $detail = json_decode($this->detail);
-        return isset($detail->changedAttributes->{$attribute}) ? $detail->changedAttributes->{$attribute} : null;
+        return $this->detail->changedAttributes->{$attribute} ?? null;
     }
 
     /**
-     * @param $attribute
+     * @param string $attribute
      * @return null
      */
-    public function getDetailOldValue($attribute)
+    public function getDetailOldValue(string $attribute)
     {
-        $detail = $this->getDetailChangedAttribute($attribute);
-        return isset($detail->old) ? $detail->old : null;
+        return $this->getDetailChangedAttribute($attribute)->old ?? null;
     }
 
     /**
-     * @param $attribute
+     * @param string $attribute
      * @return null
      */
-    public function getDetailNewValue($attribute)
+    public function getDetailNewValue(string $attribute)
     {
-        $detail = $this->getDetailChangedAttribute($attribute);
-        return isset($detail->new) ? $detail->new : null;
+        return $this->getDetailChangedAttribute($attribute)->new ?? null;
     }
 
     /**
-     * @param $attribute
+     * @param string $attribute
      * @return null
      */
-    public function getDetailData($attribute)
+    public function getDetailData(string $attribute)
     {
-        $detail = json_decode($this->detail);
-        return isset($detail->data->{$attribute}) ? $detail->data->{$attribute} : null;
+        return $this->detail->data->{$attribute} ?? null;
     }
 }

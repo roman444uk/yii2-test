@@ -14,11 +14,11 @@ class HistoryListHelper
             case History::EVENT_CREATED_TASK:
             case History::EVENT_COMPLETED_TASK:
             case History::EVENT_UPDATED_TASK:
-                $task = $model->task;
-                return "$model->eventText: " . ($task->title ?? '');
+                $task = $model->object_payload;
+                return "$model->eventText: " . ($task['title'] ?? '');
             case History::EVENT_INCOMING_SMS:
             case History::EVENT_OUTGOING_SMS:
-                return $model->sms->message ? $model->sms->message : '';
+                return $model->object_payload['message'] ? $model->object_payload['message'] : '';
             case History::EVENT_OUTGOING_FAX:
             case History::EVENT_INCOMING_FAX:
                 return $model->eventText;
@@ -33,10 +33,35 @@ class HistoryListHelper
             case History::EVENT_INCOMING_CALL:
             case History::EVENT_OUTGOING_CALL:
                 /** @var Call $call */
-                $call = $model->call;
-                return ($call ? $call->totalStatusText . ($call->getTotalDisposition(false) ? " <span class='text-grey'>" . $call->getTotalDisposition(false) . "</span>" : "") : '<i>Deleted</i> ');
+                $call = $model->object_payload;
+                return ($call ? Call::totalStatusText($call['status'], $call['direction'])
+                    . (Call::totalDisposition(false, $call['comment']) ? " <span class='text-grey'>"
+                        . Call::totalDisposition(false, $call['comment']) . "</span>" : "") : '<i>Deleted</i> ');
             default:
                 return $model->eventText;
+        }
+    }
+
+
+    public static function getExportBodyByModel(array $model, array $detail)
+    {
+        switch ($model['event']) {
+            case History::EVENT_CREATED_TASK:
+            case History::EVENT_COMPLETED_TASK:
+            case History::EVENT_UPDATED_TASK:
+                return $model['eventText'] . ": " . ($model['payload_title'] ?? '');
+            case History::EVENT_INCOMING_SMS:
+            case History::EVENT_OUTGOING_SMS:
+                return $model['payload_message'];
+            case History::EVENT_OUTGOING_FAX:
+            case History::EVENT_INCOMING_FAX:
+            case History::EVENT_CUSTOMER_CHANGE_TYPE:
+            case History::EVENT_CUSTOMER_CHANGE_QUALITY:
+            case History::EVENT_INCOMING_CALL:
+            case History::EVENT_OUTGOING_CALL:
+                return $model['eventText'];
+            default:
+                return $model['eventText'];
         }
     }
 }

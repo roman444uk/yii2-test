@@ -2,8 +2,9 @@
 
 namespace app\models;
 
+use app\models\traits\ObjectRelationsTrait;
+use phpDocumentor\Reflection\DocBlock\Tags\Param;
 use Yii;
-use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
 
 /**
@@ -18,7 +19,6 @@ use yii\db\ActiveRecord;
  * @property string $ins_ts
  * @property integer $direction
  * @property string $phone_to
- * @property integer $type
  * @property string $formatted_message
  *
  * @property string $statusText
@@ -29,6 +29,8 @@ use yii\db\ActiveRecord;
  */
 class Sms extends ActiveRecord
 {
+    use ObjectRelationsTrait;
+
     const DIRECTION_INCOMING = 0;
     const DIRECTION_OUTGOING = 1;
 
@@ -49,7 +51,7 @@ class Sms extends ActiveRecord
     /**
      * @inheritdoc
      */
-    public static function tableName()
+    public static function tableName(): string
     {
         return '{{%sms}}';
     }
@@ -57,11 +59,11 @@ class Sms extends ActiveRecord
     /**
      * @inheritdoc
      */
-    public function rules()
+    public function rules(): array
     {
         return [
             [['phone_to', 'direction'], 'required'],
-            [['user_id', 'customer_id', 'status', 'direction', 'applicant_id', 'type'], 'integer'],
+            [['user_id', 'customer_id', 'status', 'direction'], 'integer'],
             [['message'], 'string'],
             [['ins_ts'], 'safe'],
             [['phone_from', 'phone_to'], 'string', 'max' => 255],
@@ -73,7 +75,7 @@ class Sms extends ActiveRecord
     /**
      * @inheritdoc
      */
-    public function attributeLabels()
+    public function attributeLabels(): array
     {
         return [
             'id' => Yii::t('app', 'ID'),
@@ -93,25 +95,9 @@ class Sms extends ActiveRecord
     }
 
     /**
-     * @return ActiveQuery
-     */
-    public function getCustomer()
-    {
-        return $this->hasOne(Customer::class, ['id' => 'customer_id']);
-    }
-
-    /**
-     * @return ActiveQuery
-     */
-    public function getUser()
-    {
-        return $this->hasOne(User::class, ['id' => 'user_id']);
-    }
-
-    /**
      * @return array
      */
-    public static function getStatusTexts()
+    public static function getStatusTexts(): array
     {
         return [
             self::STATUS_NEW => Yii::t('app', 'New'),
@@ -126,10 +112,10 @@ class Sms extends ActiveRecord
     }
 
     /**
-     * @param $value
-     * @return mixed
+     * @param string $value
+     * @return string
      */
-    public static function getStatusTextByValue($value)
+    public static function getStatusTextByValue(string $value): string
     {
         return self::getStatusTexts()[$value] ?? $value;
     }
@@ -137,7 +123,7 @@ class Sms extends ActiveRecord
     /**
      * @return mixed|string
      */
-    public function getStatusText()
+    public function getStatusText(): string
     {
         return self::getStatusTextByValue($this->status);
     }
@@ -145,7 +131,7 @@ class Sms extends ActiveRecord
     /**
      * @return array
      */
-    public static function getDirectionTexts()
+    public static function getDirectionTexts(): array
     {
         return [
             self::DIRECTION_INCOMING => Yii::t('app', 'Incoming'),
@@ -154,18 +140,18 @@ class Sms extends ActiveRecord
     }
 
     /**
-     * @param $value
-     * @return mixed
+     * @param string $value
+     * @return array|string
      */
-    public static function getDirectionTextByValue($value)
+    public static function getDirectionTextByValue(string $value): array
     {
         return self::getDirectionTexts()[$value] ?? $value;
     }
 
     /**
-     * @return mixed|string
+     * @return string
      */
-    public function getDirectionText()
+    public function getDirectionText(): string
     {
         return self::getDirectionTextByValue($this->direction);
     }
