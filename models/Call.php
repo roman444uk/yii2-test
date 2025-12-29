@@ -2,6 +2,7 @@
 
 namespace app\models;
 
+use app\models\traits\ObjectRelationsTrait;
 use Yii;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
@@ -33,6 +34,8 @@ use yii\db\ActiveRecord;
  */
 class Call extends ActiveRecord
 {
+    use ObjectRelationsTrait;
+
     const STATUS_NO_ANSWERED = 0;
     const STATUS_ANSWERED = 1;
 
@@ -56,9 +59,9 @@ class Call extends ActiveRecord
     {
         return [
             [['ins_ts'], 'safe'],
-            [['direction', 'phone_from', 'phone_to', 'type', 'status', 'viewed'], 'required'],
-            [['direction', 'user_id', 'customer_id', 'type', 'status'], 'integer'],
-            [['phone_from', 'phone_to', 'outcome'], 'string', 'max' => 255],
+            [['direction', 'phone_from', 'phone_to', 'status'], 'required'],
+            [['direction', 'user_id', 'customer_id', 'status'], 'integer'],
+            [['phone_from', 'phone_to'], 'string', 'max' => 255],
             [['customer_id'], 'exist', 'skipOnError' => true, 'targetClass' => Customer::class, 'targetAttribute' => ['customer_id' => 'id']],
             [['user_id'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['user_id' => 'id']],
         ];
@@ -86,74 +89,9 @@ class Call extends ActiveRecord
     }
 
     /**
-     * @return ActiveQuery
-     */
-    public function getCustomer()
-    {
-        return $this->hasOne(Customer::class, ['id' => 'customer_id']);
-    }
-
-    /**
-     * @return ActiveQuery
-     */
-    public function getUser()
-    {
-        return $this->hasOne(User::class, ['id' => 'user_id']);
-    }
-
-    /**
-     * @return string
-     */
-    public function getClient_phone()
-    {
-        return $this->direction == self::DIRECTION_INCOMING ? $this->phone_from : $this->phone_to;
-    }
-
-    /**
-     * @return mixed|string
-     */
-    public function getTotalStatusText()
-    {
-        if (
-            $this->status == self::STATUS_NO_ANSWERED
-            && $this->direction == self::DIRECTION_INCOMING
-        ) {
-            return Yii::t('app', 'Missed Call');
-        }
-
-        if (
-            $this->status == self::STATUS_NO_ANSWERED
-            && $this->direction == self::DIRECTION_OUTGOING
-        ) {
-            return Yii::t('app', 'Client No Answer');
-        }
-
-        $msg = $this->getFullDirectionText();
-
-        if ($this->duration) {
-            $msg .= ' (' . $this->getDurationText() . ')';
-        }
-
-        return $msg;
-    }
-
-    /**
-     * @param bool $hasComment
-     * @return string
-     */
-    public function getTotalDisposition($hasComment = true)
-    {
-        $t = [];
-        if ($hasComment && $this->comment) {
-            $t[] = $this->comment;
-        }
-        return implode(': ', $t);
-    }
-
-    /**
      * @return array
      */
-    public static function getFullDirectionTexts()
+    public static function getFullDirectionTexts(): array
     {
         return [
             self::DIRECTION_INCOMING => Yii::t('app', 'Incoming Call'),
@@ -162,21 +100,77 @@ class Call extends ActiveRecord
     }
 
     /**
-     * @return mixed|string
+     * @return string
      */
-    public function getFullDirectionText()
+    public function getDurationText(): string
     {
-        return self::getFullDirectionTexts()[$this->direction] ?? $this->direction;
+        return self::durationText($this->duration);
     }
 
     /**
+     * @param string $status
+     * @param string $direction
+     * @param int $duration
      * @return string
      */
-    public function getDurationText()
+    public static function totalStatusText(string $status, string $direction, int $duration = 720): string
     {
-        if (!is_null($this->duration)) {
-            return $this->duration >= 3600 ? gmdate("H:i:s", $this->duration) : gmdate("i:s", $this->duration);
+        if (
+            $status == self::STATUS_NO_ANSWERED
+            && $direction == self::DIRECTION_INCOMING
+        ) {
+            return Yii::t('app', 'Missed Call');
+        }
+
+        if (
+            $status == self::STATUS_NO_ANSWERED
+            && $direction == self::DIRECTION_OUTGOING
+        ) {
+            return Yii::t('app', 'Client No Answer');
+        }
+
+        $msg = self::fullDirectionText($direction, $duration);
+
+        if ($duration) {
+            $msg .= ' (' . self::durationText($duration) . ')';
+        }
+
+        return $msg;
+    }
+
+    /**
+     * @param string $direction
+     * @param int $duration
+     * @return string
+     */
+    public static function fullDirectionText(string $direction, int $duration): string
+    {
+        return self::getFullDirectionTexts()[$direction] ?? $direction;
+    }
+
+    /**
+     * @param int|null $duration
+     * @return string
+     */
+    public static function durationText(int $duration = null): string
+    {
+        if (!is_null($duration)) {
+            return $duration >= 3600 ? gmdate("H:i:s", $duration) : gmdate("i:s", $duration);
         }
         return '00:00';
+    }
+
+    /**
+     * @param bool $hasComment
+     * @param string|null $comment
+     * @return string
+     */
+    public static function totalDisposition(bool $hasComment = true, string $comment = null): string
+    {
+        $t = [];
+        if ($hasComment && $comment) {
+            $t[] = $comment;
+        }
+        return implode(': ', $t);
     }
 }

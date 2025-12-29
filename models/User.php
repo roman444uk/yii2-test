@@ -2,6 +2,7 @@
 
 namespace app\models;
 
+use app\models\traits\ObjectRelationsTrait;
 use Yii;
 use yii\db\ActiveRecord;
 
@@ -18,6 +19,8 @@ use yii\db\ActiveRecord;
  */
 class User extends ActiveRecord
 {
+    use ObjectRelationsTrait;
+
     const STATUS_DELETED = 0;
     const STATUS_HIDDEN = 1;
     const STATUS_ACTIVE = 10;
@@ -25,7 +28,7 @@ class User extends ActiveRecord
     /**
      * @inheritdoc
      */
-    public static function tableName()
+    public static function tableName(): string
     {
         return '{{%user}}';
     }
@@ -33,7 +36,7 @@ class User extends ActiveRecord
     /**
      * @inheritdoc
      */
-    public function rules()
+    public function rules(): array
     {
         return [
             [['username', 'created_at', 'updated_at'], 'required'],
@@ -57,7 +60,7 @@ class User extends ActiveRecord
     /**
      * @inheritdoc
      */
-    public function attributeLabels()
+    public function attributeLabels(): array
     {
         return [
             'id' => Yii::t('app', 'ID'),
@@ -69,7 +72,7 @@ class User extends ActiveRecord
     /**
      * @return array
      */
-    public static function getStatusTexts()
+    public static function getStatusTexts(): array
     {
         return [
             self::STATUS_ACTIVE => Yii::t('app', 'Active'),
@@ -81,7 +84,7 @@ class User extends ActiveRecord
     /**
      * @return string
      */
-    public function getStatusText()
+    public function getStatusText(): string
     {
         return self::getStatusTexts()[$this->status] ?? $this->status;
     }
